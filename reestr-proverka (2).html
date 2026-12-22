@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Реестр подлинности — проверка записи</title>
+<style>
+  :root{
+    --paper:#f4f1ea; --ink:#21201c; --line:#d8d2c4; --soft:#6b675e;
+    --accent:#8a3324; --green:#2f6b45; --card:#fffdf8;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html{scroll-behavior:smooth;}
+  body{background:var(--paper); color:var(--ink); font:16px/1.6 "PT Sans", Arial, sans-serif;}
+  .wrap{max-width:760px; margin:0 auto; padding:24px 20px 60px;}
+  h1,h2,h3{font-family:Georgia, "Times New Roman", serif; font-weight:600; line-height:1.25;}
+  h1{font-size:30px; margin:10px 0 12px;}
+  h2{font-size:21px; margin:0 0 12px;}
+  h3{font-size:17px; margin:0 0 6px;}
+  p{margin:0 0 12px;}
+  .lead{font-size:17px; color:#3a372f;}
+  header.brand{display:flex; align-items:center; gap:12px; border-bottom:2px solid var(--ink); padding-bottom:14px; margin-bottom:22px;}
+  header.brand svg{flex:none;}
+  .brand-name{font-family:Georgia, serif; font-size:19px; letter-spacing:.02em;}
+  .brand-sub{font-size:13px; color:var(--soft);}
+  section.card, .panel{background:var(--card); border:1px solid var(--line); border-radius:6px; padding:20px 22px; margin:0 0 22px;}
+  /* поиск */
+  .search-label{display:block; font-size:13px; text-transform:uppercase; letter-spacing:.08em; color:var(--soft); margin-bottom:8px;}
+  .search-row{display:flex; gap:10px; flex-wrap:wrap;}
+  #num-input{flex:1 1 240px; font:18px "PT Mono", "PT Sans", monospace; padding:12px 14px; border:1px solid var(--line); border-radius:4px; background:#fff; color:var(--ink);}
+  #num-input:focus{outline:2px solid var(--accent); outline-offset:1px; border-color:var(--accent);}
+  button{font:600 16px "PT Sans", Arial, sans-serif; padding:12px 26px; border:none; border-radius:4px; background:var(--accent); color:#fff; cursor:pointer; transition:background .2s;}
+  button:hover{background:#6e2719;}
+  button:focus-visible{outline:2px solid var(--ink); outline-offset:2px;}
+  .hint{font-size:13px; color:var(--soft); margin-top:10px;}
+  /* результат */
+  #result{margin-top:16px;}
+  .verdict{border-left:4px solid; border-radius:4px; padding:16px 18px; background:#fff;}
+  .verdict .status{font-family:Georgia, serif; font-size:19px; display:flex; align-items:center; gap:10px; margin-bottom:10px;}
+  .verdict.ok{border-color:var(--green);}
+  .verdict.ok .status{color:var(--green);}
+  .verdict.no{border-color:var(--soft);}
+  .verdict.no .status{color:#5a5348;}
+  .verdict.mal{border-color:var(--accent);}
+  .verdict.mal .status{color:var(--accent);}
+  .rtable{width:100%; border-collapse:collapse; font-size:15px;}
+  .rtable td{padding:6px 10px 6px 0; vertical-align:top; border-bottom:1px dashed var(--line);}
+  .rtable tr:last-child td{border-bottom:none;}
+  .rtable td.k{color:var(--soft); white-space:nowrap; width:1%;}
+  .num{font-family:"PT Mono", monospace; letter-spacing:.04em;}
+  .verdict small{display:block; margin-top:10px; color:var(--soft); font-size:13px; line-height:1.5;}
+  /* формат номера */
+  .fmt{display:flex; flex-wrap:wrap; gap:8px; margin:14px 0 14px;}
+  .chip{font-family:"PT Mono", monospace; font-size:15px; padding:5px 10px; border-radius:3px; color:#fff;}
+  .c1{background:var(--accent);}
+  .c2{background:#4a463e;} .c3{background:#6b675e;} .c4{background:#2f6b45;}
+  .fmt-legend{font-size:14px; color:#3a372f;}
+  .fmt-legend b{color:var(--ink);}
+  ul{margin:0 0 12px 20px;}
+  li{margin-bottom:7px;}
+  .muted{color:var(--soft); font-size:14px;}
+  .callout{border-left:4px solid var(--accent); background:#f8efe9; padding:12px 16px; border-radius:4px; margin:0 0 12px;}
+  footer{border-top:1px solid var(--line); margin-top:8px; padding-top:16px; font-size:14px; color:var(--soft);}
+  footer strong{color:var(--ink);}
+  /* появление блоков */
+  .reveal{opacity:1; transform:none;}
+  @media (prefers-reduced-motion: no-preference){
+    .reveal{opacity:0; transform:translateY(14px); transition:opacity .5s ease, transform .5s ease;}
+    .reveal.in{opacity:1; transform:none;}
+    .verdict{animation:pop .25s ease;}
+    @keyframes pop{from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:none;}}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="brand">
+    <svg width="46" height="46" viewBox="0 0 46 46" aria-hidden="true">
+      <circle cx="23" cy="23" r="20" fill="none" stroke="#8a3324" stroke-width="2.5"/>
+      <circle cx="23" cy="23" r="13.5" fill="none" stroke="#8a3324" stroke-width="1.4"/>
+      <path d="M17 23.5l4 4 8-9" fill="none" stroke="#8a3324" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <div>
+      <div class="brand-name">Реестр подлинности</div>
+      <div class="brand-sub">Центр художественной фотографии «Галерея 2/17» · Санкт-Петербург</div>
+    </div>
+  </header>
+
+  <section class="panel reveal">
+    <h1>Проверка записи по номеру</h1>
+    <p class="lead">Реестр подлинности — частный учёт работ авторов, которые сотрудничают с галереей. Для каждого отпечатка, прошедшего регистрацию, в реестре есть запись: автор, название, тираж, номер экземпляра, дата печати. Каждый зарегистрированный экземпляр имеет на обороте регистрационное клеймо и номер записи; данные экземпляра дублируются в удостоверении, которое выдаётся при продаже.</p>
+  </section>
+
+  <section class="panel reveal" id="check">
+    <label class="search-label" for="num-input">Номер записи</label>
+    <div class="search-row">
+      <input id="num-input" type="text" inputmode="latin" autocomplete="off" spellcheck="false" placeholder="например, G217-25-0007-02" aria-describedby="hint-num">
+      <button id="check-btn" type="button">Проверить</button>
+    </div>
+    <p class="hint" id="hint-num">Номер указан на клейме на обороте отпечатка, а также в удостоверении и на QR-метке экземпляра.</p>
+    <div id="result" aria-live="polite"></div>
+  </section>
+
+  <section class="panel reveal" id="format">
+    <h2>Как читать номер</h2>
+    <div class="fmt">
+      <span class="chip c1">G217</span><span class="chip c2">25</span><span class="chip c3">0007</span><span class="chip c4">02</span>
+    </div>
+    <p class="fmt-legend"><b>G217</b> — код реестра; <b>25</b> — год регистрации работы; <b>0007</b> — порядковый номер работы в реестре; <b>02</b> — номер экземпляра в тираже.</p>
+    <p class="muted">Номер можно вводить с дефисами или без них, с пробелами, латиницей или похожими русскими буквами — поиск это учитывает.</p>
+  </section>
+
+  <section class="panel reveal" id="not-found">
+    <h2>Что означает «не значится»</h2>
+    <p>Отсутствие записи — это не заявление о подлинности или подделке. У работы без регистрационного клейма может быть много объяснений: авторская копия вне тиража, подарок, печать, сделанная до создания реестра, работа, которую автор по собственному решению не регистрировал.</p>
+    <p><strong>Реестр подтверждает только то, что зарегистрировано в нём, — и не утверждает ничего о прочих работах.</strong></p>
+    <p class="muted">Если продавец утверждает, что экземпляр регистрировался, а номер «не значится» — сверьте написание номера с удостоверением: ошибка в одной цифре или букве меняет ответ. Если номер из удостоверения не находится в реестре — до оплаты попросите у продавца объяснений и обратитесь к автору, контакты которого можно запросить у нас.</p>
+  </section>
+
+  <section class="panel reveal" id="limits">
+    <h2>Чего реестр не делает</h2>
+    <ul>
+      <li>Не проводит независимую экспертизу и не выносит вердиктов «подлинник / подделка».</li>
+      <li>Не участвует в сделках между частными владельцами: если работа перепродаётся от коллекционера к коллекционеру, спор решается между сторонами сделки.</li>
+      <li>Не публикует персональные данные владельцев, цены и историю перепродаж.</li>
+      <li>При спорных ситуациях по зарегистрированным экземплярам сверяется макрофотография характерных зон отпечатка, хранящаяся в записи реестра, — по запросу обеих сторон.</li>
+    </ul>
+  </section>
+
+  <section class="panel reveal" id="before">
+    <h2>Покупаете с рук — проверяйте до денег</h2>
+    <div class="callout">Если вы приобретаете работу, ранее проданную через галерею, у частного владельца или через стороннего продавца, сверьте номер с реестром <strong>до передачи денег</strong>. Проверка бесплатна и занимает минуты.</div>
+    <p class="muted">По незарегистрированным работам рекомендуем обращаться к автору — реестр ведёт учёт в интересах и автора, и коллекционера: зарегистрированный экземпляр всегда можно опознать, а незарегистрированный — не стоит принимать за экземпляр тиража.</p>
+  </section>
+
+  <footer>
+    <p><strong>Вопросы о реестре:</strong> [почта] · [канал связи]</p>
+    <p>Реестр подлинности — частный учёт Центра художественной фотографии «Галерея 2/17». Статус реестра и пределы подтверждений описаны на этой странице.</p>
+  </footer>
+
+</div>
+
+<script>
+// ДАННЫЕ РЕЕСТРА — демонстрационные записи прототипа.
+// При запуске заменить на реальные; здесь хранятся только данные работ,
+// без имён покупателей, цен и адресов.
+const records = [
+  {num:"G217-25-0001-01", author:"Марина Веретенникова", title:"Мосты на Фонтанке", tech:"Пигментная печать, бумага Hahnemühle", size:"40 × 60 см", year:"2025", printDate:"14.03.2025", edition:"5 экземпляров по заявлению автора от 14.03.2025", regDate:"14.03.2025", mark:"клеймо, тиснение, макрофотография"},
+  {num:"G217-25-0001-02", author:"Марина Веретенникова", title:"Мосты на Фонтанке", tech:"Пигментная печать, бумага Hahnemühle", size:"40 × 60 см", year:"2025", printDate:"14.03.2025", edition:"5 экземпляров по заявлению автора от 14.03.2025", regDate:"14.03.2025", mark:"клеймо, тиснение, макрофотография"},
+  {num:"G217-25-0004-01", author:"Павел Гаврилов", title:"Набережная в тумане", tech:"Серебряно-желатиновая печать", size:"30 × 40 см", year:"2025", printDate:"02.05.2025", edition:"3 экземпляра по заявлению автора от 02.05.2025", regDate:"02.05.2025", mark:"клеймо, макрофотография"},
+  {num:"G217-26-0009-03", author:"Дмитрий Крайнов", title:"Зимний рейд", tech:"Пигментная печать, хлопковая бумага", size:"50 × 70 см", year:"2026", printDate:"18.01.2026", edition:"7 экземпляров по заявлению автора от 18.01.2026", regDate:"18.01.2026", mark:"клеймо, тиснение, макрофотография"}
+];
+
+// нормализация ввода: верхний регистр, замена кириллических двойников на латиницу,
+// удаление пробелов, дефисов и точек
+const HOMO = {А:"A",В:"B",Е:"E",К:"K",М:"M",Н:"H",О:"O",Р:"P",С:"C",Т:"T",У:"Y",Х:"X",Ф:"F"};
+function normalize(s){
+  return (s||"").toUpperCase().split("").map(ch => HOMO[ch] || ch).join("").replace(/[\s\-\.]/g,"");
+}
+const input = document.getElementById("num-input");
+const btn = document.getElementById("check-btn");
+const result = document.getElementById("result");
+
+function esc(s){ const d = document.createElement("div"); d.textContent = s; return d.innerHTML; }
+
+function check(){
+  const raw = input.value.trim();
+  const q = normalize(raw);
+  result.innerHTML = "";
+  if(!q){
+    result.innerHTML = '<div class="verdict mal"><div class="status">Введите номер</div><p class="muted">Номер записи указан на клейме на обороте отпечатка и в удостоверении.</p></div>';
+    return;
+  }
+  const hit = records.find(r => normalize(r.num) === q);
+  if(hit){
+    const box = document.createElement("div");
+    box.className = "verdict ok";
+    box.innerHTML =
+      '<div class="status">' +
+      '<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="10" fill="#2f6b45"/><path d="M6.5 11.5l3 3 6-7" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+      'Экземпляр зарегистрирован</div>' +
+      '<table class="rtable">' +
+      '<tr><td class="k">Номер записи</td><td class="num">' + esc(hit.num) + '</td></tr>' +
+      '<tr><td class="k">Автор</td><td>' + esc(hit.author) + '</td></tr>' +
+      '<tr><td class="k">Название</td><td>«' + esc(hit.title) + '», ' + esc(hit.year) + '</td></tr>' +
+      '<tr><td class="k">Техника, материал</td><td>' + esc(hit.tech) + ', ' + esc(hit.size) + '</td></tr>' +
+      '<tr><td class="k">Тираж</td><td>' + esc(hit.edition) + '</td></tr>' +
+      '<tr><td class="k">Дата печати</td><td>' + esc(hit.printDate) + '</td></tr>' +
+      '<tr><td class="k">Регистрация</td><td>' + esc(hit.regDate) + '</td></tr>' +
+      '<tr><td class="k">Маркировка</td><td>' + esc(hit.mark) + '</td></tr>' +
+      '</table>' +
+      '<small>Запись подтверждает регистрацию экземпляра на дату обращения. Убедитесь, что клеймо на отпечатке соответствует номеру записи.</small>';
+    result.appendChild(box);
+  } else {
+    const box = document.createElement("div");
+    box.className = "verdict no";
+    box.innerHTML =
+      '<div class="status">' +
+      '<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="10" fill="none" stroke="#5a5348" stroke-width="2"/><path d="M6 11h10" stroke="#5a5348" stroke-width="2.2" stroke-linecap="round"/></svg>' +
+      'Номер в реестре не значится</div>' +
+      '<p class="muted">Отсутствие записи — это не заявление о подлинности или подделке. У работы без клейма могут быть свои объяснения: авторская копия вне тиража, подарок, печать до создания реестра, работа, которую автор не регистрировал.</p>' +
+      '<p class="muted">Если продавец утверждает, что экземпляр регистрировался, сверьте написание номера с удостоверением и обратитесь к нам до оплаты.</p>';
+    result.appendChild(box);
+  }
+}
+
+btn.addEventListener("click", check);
+input.addEventListener("keydown", e => { if(e.key === "Enter") check(); });
+
+// появление блоков при прокрутке
+if("IntersectionObserver" in window){
+  const io = new IntersectionObserver(es => {
+    es.forEach(en => { if(en.isIntersecting){ en.target.classList.add("in"); io.unobserve(en.target); } });
+  }, {threshold:.12});
+  document.querySelectorAll(".reveal").forEach(el => io.observe(el));
+}
+</script>
+</body>
+</html>
